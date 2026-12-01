@@ -108,6 +108,7 @@ export function Viewer({ dataset, onClose, onOpen, themeToggle }: Props) {
               onSelect={(index, row) => setSelected(index === null || !row ? null : { index, row })}
               onLoadAll={table.fetch && table.rowCount <= 2_000_000 ? loadAll : undefined}
               loadingAll={loadingAll}
+              exportName={ds.tables.length > 1 ? `${ds.fileName.replace(/\.[^.]+$/, '')}-${tableName(table)}` : ds.fileName}
             />
             {selected && <RowInspector index={selected.index} row={selected.row} columns={table.columns} onClose={() => setSelected(null)} />}
           </>

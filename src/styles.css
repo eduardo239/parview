@@ -517,3 +517,41 @@ button { cursor: pointer; }
 /* The native select stays on top (transparent) so it keeps keyboard and screen-reader behaviour. */
 .lang-picker select { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
 .top-actions { display: flex; align-items: center; gap: 4px; }
+
+/* ------------------------------------------------------------ export dialog */
+.export-card {
+  width: min(640px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto;
+  background: var(--bg-elev); border: 1px solid var(--border); border-radius: 18px;
+  box-shadow: var(--shadow-lg); padding: 20px 22px;
+  animation: pop .14s ease-out;
+}
+@keyframes pop { from { transform: translateY(6px) scale(.99); opacity: 0; } }
+.export-head { display: flex; align-items: center; margin-bottom: 14px; }
+.export-head h2 { margin: 0; font-size: 17px; flex: 1; }
+.export-formats {
+  border: 0; margin: 0; padding: 0; min-width: 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); gap: 8px;
+}
+.export-formats legend { padding: 0; margin-bottom: 8px; }
+.export-format {
+  position: relative; display: flex; flex-direction: column; gap: 2px;
+  padding: 10px 12px; border-radius: 10px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--bg-elev);
+  transition: border-color .12s, background .12s;
+}
+.export-format:hover { border-color: var(--border-strong); }
+.export-format.on { border-color: var(--accent); background: var(--accent-soft); }
+.export-format input { position: absolute; opacity: 0; pointer-events: none; }
+.export-format:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.export-format b { font-size: 14px; }
+.export-format small { color: var(--text-3); font-size: 12px; line-height: 1.35; }
+.export-formats:disabled .export-format { cursor: default; opacity: .7; }
+.export-options { display: flex; flex-direction: column; gap: 12px; margin: 18px 0 6px; }
+.export-opt { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.export-opt .section-title { margin: 0; min-width: 92px; }
+.export-file { font-family: var(--mono); font-size: 13px; padding: 3px 8px; border-radius: 6px; background: var(--bg-sunken); border: 1px solid var(--border); overflow-wrap: anywhere; }
+.export-note { margin: 10px 0 0; font-size: 13px; color: var(--text-2); padding: 8px 12px; border-radius: 8px; background: var(--bg-sunken); }
+.export-card .error-card { margin-top: 12px; }
+.export-foot { display: flex; align-items: center; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+.export-foot .spacer { flex: 1; }
+.btn-spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid color-mix(in srgb, currentColor 30%, transparent); border-top-color: currentColor; animation: spin .7s linear infinite; }

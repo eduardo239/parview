@@ -17,13 +17,24 @@ Visualizador elegante de arquivos de dados que roda **100% no navegador**. Nenhu
 
 ## Recursos
 
-- Tabela virtualizada com ordenação, busca global, colunas redimensionáveis, navegação por teclado e exportação CSV
+- Tabela virtualizada com ordenação, busca global, colunas redimensionáveis, navegação por teclado
+- Conversão local: exporta a tabela (visão atual ou todas as linhas) para Parquet (Snappy/Gzip/sem compressão), CSV, TSV, Excel, JSON, JSON Lines, Arrow IPC e Feather v2
 - Inspetor de linha com valores aninhados (structs, listas, mapas)
 - Perfil de colunas: nulos, distintos, mín/máx/média, histogramas e valores mais frequentes
 - Árvore de esquema, metadados do arquivo (row groups, stripes, codecs, chave/valor…)
 - Mapa interativo para GeoJSON e mapa de calor (viridis) para variáveis NetCDF com fatiamento por dimensão
 - Interface em português, inglês e espanhol (detecta o idioma do navegador; seletor no topo)
 - Tema claro/escuro, layout responsivo
+
+## Conversão
+
+O botão **Exportar** da tabela converte os dados no próprio navegador (código em `src/export/`); nada é enviado. Cada coluna recebe um único tipo físico (booleano, int32, int64, float64, timestamp em ms, texto, binário ou JSON), e cada escritor o mapeia para o formato de destino:
+
+- **Parquet / Arrow / Feather** mantêm os tipos; colunas aninhadas (structs, listas, mapas) são gravadas como JSON (tipo lógico `JSON` no Parquet, extensão `arrow.json` no Arrow).
+- **CSV / TSV / Excel** gravam valores aninhados como texto JSON e binários em Base64. No CSV, células que começam com `=`, `+`, `-` ou `@` são neutralizadas; no Excel, todo texto é gravado como string inline, nunca como fórmula. Inteiros além de 2^53 viram texto no Excel para não perder precisão.
+- **JSON / JSON Lines** gravam datas em ISO 8601 e inteiros grandes como texto.
+
+Limitações atuais: decimais exportam como texto ou float, timestamps perdem a precisão abaixo de milissegundo, e a conversão roda na thread principal (arquivos muito grandes podem travar a aba por alguns segundos). Avro, GeoJSON, NetCDF, ORC e Vortex como destino ainda não estão disponíveis.
 
 ## Idiomas
 
