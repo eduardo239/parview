@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.vortex-build/
+public/vendor/
+*.log
+.DS_Store
+*.tsbuildinfo

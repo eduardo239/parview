@@ -1,0 +1,175 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "São Paulo",
+    "pop_m": 7.02
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -46.63,
+     -23.55
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Lisboa",
+    "pop_m": 17.97
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -9.14,
+     38.72
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Tóquio",
+    "pop_m": 6.6
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     139.69,
+     35.69
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Nairóbi",
+    "pop_m": 4.89
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     36.82,
+     -1.29
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Reykjavík",
+    "pop_m": 14.99
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -21.94,
+     64.15
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Sydney",
+    "pop_m": 3.33
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     151.21,
+     -33.87
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Montréal",
+    "pop_m": 6.31
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -73.57,
+     45.5
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Buenos Aires",
+    "pop_m": 16.46
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -58.38,
+     -34.6
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Rota atlântica",
+    "kind": "line"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -46.63,
+      -23.55
+     ],
+     [
+      -9.14,
+      38.72
+     ],
+     [
+      -21.94,
+      64.15
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Região exemplo",
+    "kind": "polygon"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       100,
+       -10
+      ],
+      [
+       130,
+       -10
+      ],
+      [
+       140,
+       10
+      ],
+      [
+       110,
+       20
+      ],
+      [
+       100,
+       -10
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}
