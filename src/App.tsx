@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ACCEPT } from './core/detect'
 import { loadFile } from './core/load'
 import { UserFacingError, type Dataset } from './core/types'
+import { msg, t, tr, useLocale, type Msg } from './i18n'
+import { LanguagePicker } from './components/LanguagePicker'
 import { IconMoon, IconSun, IconUpload } from './components/Icons'
 import { Landing } from './components/Landing'
 import { Viewer } from './components/Viewer'
@@ -18,7 +20,8 @@ function storedTheme(): Theme | null {
 export function App() {
   const [dataset, setDataset] = useState<Dataset | null>(null)
   const [loading, setLoading] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<Msg | string | null>(null)
+  useLocale()
   const [dragOver, setDragOver] = useState(false)
   const [theme, setTheme] = useState<Theme | null>(storedTheme)
   const input = useRef<HTMLInputElement>(null)
@@ -37,9 +40,12 @@ export function App() {
     try { localStorage.setItem('parview-theme', next) } catch { /* ignore */ }
   }
   const themeToggle = (
-    <button className="btn ghost icon" onClick={toggleTheme} aria-label={isDark ? 'Tema claro' : 'Tema escuro'} title={isDark ? 'Tema claro' : 'Tema escuro'}>
-      {isDark ? <IconSun /> : <IconMoon />}
-    </button>
+    <div className="top-actions">
+      <LanguagePicker />
+      <button className="btn ghost icon" onClick={toggleTheme} aria-label={t(isDark ? 'theme.light' : 'theme.dark')} title={t(isDark ? 'theme.light' : 'theme.dark')}>
+        {isDark ? <IconSun /> : <IconMoon />}
+      </button>
+    </div>
   )
 
   const open = useCallback(async (file: File) => {
@@ -51,8 +57,7 @@ export function App() {
       document.title = `${file.name} · Parview`
     } catch (e) {
       console.error(e)
-      const msg = e instanceof UserFacingError ? e.message : `Erro ao ler o arquivo: ${(e as Error)?.message ?? String(e)}`
-      setError(msg)
+      setError(e instanceof UserFacingError ? msg(e.key, e.params) : msg('error.read', { msg: (e as Error)?.message ?? String(e) }))
       setDataset(null)
     } finally {
       setLoading(null)
@@ -68,7 +73,7 @@ export function App() {
       const blob = await res.blob()
       await open(new File([blob], name))
     } catch (e) {
-      setError(`Não foi possível carregar o exemplo: ${(e as Error).message}`)
+      setError(msg('error.sample', { msg: (e as Error).message }))
       setLoading(null)
     }
   }, [open])
@@ -105,26 +110,26 @@ export function App() {
       {dataset ? (
         <Viewer dataset={dataset} onClose={close} onOpen={() => input.current?.click()} themeToggle={themeToggle} />
       ) : (
-        <Landing onFile={open} onSample={openSample} error={error} themeToggle={themeToggle} />
+        <Landing onFile={open} onSample={openSample} error={error ? tr(error) : null} themeToggle={themeToggle} />
       )}
       <input ref={input} type="file" accept={ACCEPT} hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) open(f); e.target.value = '' }} />
       {dataset && error && (
         <div className="overlay" onClick={() => setError(null)}>
           <div className="overlay-card" role="alertdialog">
-            <strong>Não foi possível abrir o arquivo</strong>
-            <p className="muted">{error}</p>
-            <button className="btn" onClick={() => setError(null)}>Ok</button>
+            <strong>{t('error.title')}</strong>
+            <p className="muted">{tr(error)}</p>
+            <button className="btn" onClick={() => setError(null)}>{t('ok')}</button>
           </div>
         </div>
       )}
       {loading && (
         <div className="overlay" aria-live="polite">
-          <div className="overlay-card"><div className="spinner" /><b>Lendo {loading}…</b><p className="muted" style={{ margin: '4px 0 0' }}>Processando localmente no seu navegador</p></div>
+          <div className="overlay-card"><div className="spinner" /><b>{t('loading.reading', { name: loading })}</b><p className="muted" style={{ margin: '4px 0 0' }}>{t('loading.local')}</p></div>
         </div>
       )}
       {dragOver && !loading && (
         <div className="overlay">
-          <div className="overlay-card drop-target"><IconUpload size={30} /><h2 style={{ margin: '10px 0 0' }}>Solte para abrir</h2></div>
+          <div className="overlay-card drop-target"><IconUpload size={30} /><h2 style={{ margin: '10px 0 0' }}>{t('drop.release')}</h2></div>
         </div>
       )}
     </>

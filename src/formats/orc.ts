@@ -1,4 +1,5 @@
 import { inflateRaw, lz4Block, snappy, zstd } from '../core/codecs'
+import { msg } from '../i18n'
 import { MAX_ROWS, UserFacingError, type Dataset, type Field, type Kind, type Row } from '../core/types'
 import { scaleBigInt } from './avro'
 
@@ -106,7 +107,7 @@ function decompressStream(bytes: Uint8Array, kind: number, blockSize: number): U
         case 2: out = snappy(chunk); break
         case 4: out = lz4Block(chunk, undefined); break
         case 5: out = zstd(chunk); break
-        default: throw new UserFacingError(`Compressão ORC ${COMPRESSION[kind] ?? kind} não suportada.`)
+        default: throw new UserFacingError('err.orcCompression', { codec: COMPRESSION[kind] ?? kind })
       }
       if (out.length > Math.max(blockSize, 1) * 2 && kind !== 5) {
         // sanity check only; zstd frames may legitimately exceed declared size
@@ -560,7 +561,7 @@ class StripeReader {
         return Array.from(tags, (tg) => children[tg][idx[tg]++])
       }
     }
-    throw new UserFacingError(`Tipo ORC ${KIND_NAMES[t.kind] ?? t.kind} não suportado.`)
+    throw new UserFacingError('err.orcType', { type: KIND_NAMES[t.kind] ?? t.kind })
   }
 }
 
@@ -568,7 +569,7 @@ class StripeReader {
 
 export async function readOrc(file: Blob, name: string): Promise<Dataset> {
   const buf = new Uint8Array(await file.arrayBuffer())
-  if (buf.length < 4 || utf8.decode(buf.subarray(0, 3)) !== 'ORC') throw new UserFacingError('Arquivo ORC inválido.')
+  if (buf.length < 4 || utf8.decode(buf.subarray(0, 3)) !== 'ORC') throw new UserFacingError('err.orcInvalid')
   const psLen = buf[buf.length - 1]
   const psStart = buf.length - 1 - psLen
   const ps = pbParse(buf.subarray(psStart, buf.length - 1))
@@ -647,23 +648,23 @@ export async function readOrc(file: Blob, name: string): Promise<Dataset> {
     fileName: name,
     fileSize: file.size,
     tables: [{
-      name: 'linhas',
+      name: msg('table.rows'),
       columns,
       rowCount: rows.length,
       rows,
       truncated: truncated ? { shown: rows.length, total: totalRows } : undefined,
     }],
     metadata: {
-      'Versão do formato': version.join('.'),
-      Compressão: COMPRESSION[compression] ?? compression,
-      'Tamanho do bloco de compressão': blockSize,
-      Linhas: totalRows,
-      Stripes: stripes.length,
-      'Passo do índice de linhas': num(footer, 8),
-      Escritor: writers[num(footer, 9, -1)] ?? num(footer, 9, -1),
-      'Fuso horário do escritor': timezone ?? '—',
-      'Detalhe das stripes': stripes.map((s, i) => ({ stripe: i, offset: s.offset, linhas: s.rows, dados: s.dataLength })),
-      'Metadados do usuário': userMeta,
+      formatVersion: version.join('.'),
+      compression: COMPRESSION[compression] ?? compression,
+      compressionBlockSize: blockSize,
+      rows: totalRows,
+      stripes: stripes.length,
+      rowIndexStride: num(footer, 8),
+      writer: writers[num(footer, 9, -1)] ?? num(footer, 9, -1),
+      writerTimezone: timezone ?? '—',
+      stripeDetails: stripes.map((s, i) => ({ stripe: i, offset: s.offset, rowCount: s.rows, dataBytes: s.dataLength })),
+      userMetadata: userMeta,
     },
   }
 }

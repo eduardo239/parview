@@ -3,6 +3,7 @@ import { formatCell } from '../core/format'
 import type { GeoJSONLike, Geometry } from '../core/types'
 import { IconFit, IconMinus, IconPlus } from './Icons'
 import { JsonTree } from './JsonTree'
+import { t } from '../i18n'
 
 /*
  * Self-contained SVG map (Web Mercator). No tile servers are contacted,
@@ -144,7 +145,7 @@ export function GeoMap({ geo }: { geo: GeoJSONLike }) {
   const label = (i: number) => {
     const p = features[i]?.properties ?? {}
     const k = ['name', 'nome', 'NAME', 'title', 'label', 'id'].find((x) => p[x] !== undefined)
-    return k ? formatCell(p[k]) : `Feature ${i}`
+    return k ? formatCell(p[k]) : t('map.feature', { n: i })
   }
   const legend = ['point', 'line', 'poly'].filter((k) => shapes.some((s) => s.kind === k))
 
@@ -160,7 +161,7 @@ export function GeoMap({ geo }: { geo: GeoJSONLike }) {
           onPointerUp={onUp}
           onPointerLeave={() => setHover(null)}
           role="img"
-          aria-label="Mapa das features"
+          aria-label={t('map.aria')}
         >
           <rect className="frame" x={0} y={0} width={W} height={H} />
           <path className="grat" d={graticule()} />
@@ -188,26 +189,26 @@ export function GeoMap({ geo }: { geo: GeoJSONLike }) {
           </div>
         )}
         <div className="map-controls">
-          <button className="btn icon" onClick={() => zoom(1 / 1.5)} aria-label="Aproximar"><IconPlus /></button>
-          <button className="btn icon" onClick={() => zoom(1.5)} aria-label="Afastar"><IconMinus /></button>
-          <button className="btn icon" onClick={() => setView(bounds)} aria-label="Enquadrar"><IconFit /></button>
+          <button className="btn icon" onClick={() => zoom(1 / 1.5)} aria-label={t('map.zoomIn')} title={t('map.zoomIn')}><IconPlus /></button>
+          <button className="btn icon" onClick={() => zoom(1.5)} aria-label={t('map.zoomOut')} title={t('map.zoomOut')}><IconMinus /></button>
+          <button className="btn icon" onClick={() => setView(bounds)} aria-label={t('map.fit')} title={t('map.fit')}><IconFit /></button>
         </div>
         <div className="map-legend">
-          <span>{features.length} features</span>
-          {legend.map((k) => <span key={k}><i style={{ background: COLORS[k] }} />{k === 'point' ? 'Pontos' : k === 'line' ? 'Linhas' : 'Polígonos'}</span>)}
-          <span className="muted">Sem mapa de fundo · nenhum dado sai do navegador</span>
+          <span>{t('map.features', { n: features.length })}</span>
+          {legend.map((k) => <span key={k}><i style={{ background: COLORS[k] }} />{t(k === 'point' ? 'map.points' : k === 'line' ? 'map.lines' : 'map.polygons')}</span>)}
+          <span className="muted">{t('map.noBasemap')}</span>
         </div>
       </div>
       {sel !== null && features[sel] && (
-        <aside className="drawer" aria-label="Propriedades da feature">
+        <aside className="drawer" aria-label={t('map.featureAria')}>
           <div className="drawer-head">
             <h3>{label(sel)}</h3>
-            <button className="btn ghost icon sm" onClick={() => setSel(null)} aria-label="Fechar">✕</button>
+            <button className="btn ghost icon sm" onClick={() => setSel(null)} aria-label={t('close')}>✕</button>
           </div>
           <div className="drawer-body" style={{ padding: '10px 16px' }}>
-            <h4 className="section-title">Propriedades</h4>
+            <h4 className="section-title">{t('map.properties')}</h4>
             <JsonTree value={features[sel].properties ?? {}} defaultDepth={2} />
-            <h4 className="section-title" style={{ marginTop: 18 }}>Geometria</h4>
+            <h4 className="section-title" style={{ marginTop: 18 }}>{t('map.geometry')}</h4>
             <JsonTree value={features[sel].geometry} defaultDepth={1} />
           </div>
         </aside>

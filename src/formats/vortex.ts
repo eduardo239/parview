@@ -1,4 +1,5 @@
 import { UserFacingError, type Dataset } from '../core/types'
+import { msg } from '../i18n'
 import { arrowField, decodeIpc, tableRows } from './arrow'
 
 /**
@@ -29,7 +30,7 @@ function loadModule(): Promise<VortexModule> {
       const js = new URL('vortex_web.js', base).href
       const head = await fetch(js, { method: 'HEAD' })
       if (!head.ok || !(head.headers.get('content-type') ?? '').includes('javascript')) {
-        throw new UserFacingError('O leitor Vortex (WASM) não está disponível nesta build. Rode "npm run build:vortex" ou use a versão publicada no GitHub Pages.')
+        throw new UserFacingError('err.vortexMissing')
       }
       const mod = (await import(/* @vite-ignore */ js)) as VortexModule
       await mod.default({ module_or_path: new URL('vortex_web_bg.wasm', base) })
@@ -56,7 +57,7 @@ export async function readVortex(file: File, name: string): Promise<Dataset> {
   try {
     handle = await mod.open_vortex_file(file)
   } catch (e) {
-    throw new UserFacingError(`Não foi possível abrir o arquivo Vortex: ${String((e as Error)?.message ?? e)}`)
+    throw new UserFacingError('err.vortexOpen', { msg: String((e as Error)?.message ?? e) })
   }
   const total = Number(handle.row_count)
   const ipc = await handle.preview_data('root', Math.min(total, PREVIEW_LIMIT))
@@ -79,17 +80,17 @@ export async function readVortex(file: File, name: string): Promise<Dataset> {
     fileName: name,
     fileSize: file.size,
     tables: [{
-      name: 'tabela',
+      name: msg('table.table'),
       columns,
       rowCount: rows.length,
       rows,
       truncated: total > rows.length ? { shown: rows.length, total } : undefined,
     }],
     metadata: {
-      Linhas: total,
-      DType: handle.dtype,
-      Estrutura: structure,
-      Layout: layout,
+      rows: total,
+      dtype: handle.dtype,
+      structure,
+      layout,
     },
   }
 }

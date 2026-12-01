@@ -22,7 +22,12 @@ Visualizador elegante de arquivos de dados que roda **100% no navegador**. Nenhu
 - Perfil de colunas: nulos, distintos, mín/máx/média, histogramas e valores mais frequentes
 - Árvore de esquema, metadados do arquivo (row groups, stripes, codecs, chave/valor…)
 - Mapa interativo para GeoJSON e mapa de calor (viridis) para variáveis NetCDF com fatiamento por dimensão
+- Interface em português, inglês e espanhol (detecta o idioma do navegador; seletor no topo)
 - Tema claro/escuro, layout responsivo
+
+## Idiomas
+
+Os textos ficam em `src/i18n/` (`pt.ts` é o dicionário de referência; `en.ts` e `es.ts` são verificados pelo TypeScript para conter todas as chaves, e um teste confere os placeholders). Para adicionar um idioma, crie um novo arquivo com o tipo `Dict` e registre-o em `src/i18n/index.ts`.
 
 ## Desenvolvimento
 

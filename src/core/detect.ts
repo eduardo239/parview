@@ -4,21 +4,20 @@ export interface FormatInfo {
   id: FormatId
   label: string
   extensions: string[]
-  description: string
 }
 
 export const FORMATS: FormatInfo[] = [
-  { id: 'parquet', label: 'Parquet', extensions: ['parquet', 'pq', 'parq'], description: 'Colunar Apache Parquet' },
-  { id: 'avro', label: 'Avro', extensions: ['avro'], description: 'Apache Avro (container)' },
-  { id: 'feather', label: 'Feather', extensions: ['feather', 'fea'], description: 'Feather v2 (Arrow IPC)' },
-  { id: 'arrow', label: 'Arrow', extensions: ['arrow', 'arrows', 'ipc'], description: 'Arrow IPC arquivo/stream' },
-  { id: 'orc', label: 'ORC', extensions: ['orc'], description: 'Apache ORC' },
-  { id: 'csv', label: 'CSV', extensions: ['csv', 'tsv', 'tab', 'psv', 'txt'], description: 'Texto delimitado' },
-  { id: 'geojson', label: 'GeoJSON', extensions: ['geojson'], description: 'Features geográficas' },
-  { id: 'netcdf', label: 'NetCDF', extensions: ['nc', 'nc4', 'netcdf', 'cdf', 'h5', 'hdf5', 'he5'], description: 'NetCDF 3/4 e HDF5' },
-  { id: 'json', label: 'JSON', extensions: ['json', 'jsonl', 'ndjson'], description: 'JSON e JSON Lines' },
-  { id: 'excel', label: 'Excel', extensions: ['xlsx', 'xlsm'], description: 'Planilhas Office Open XML' },
-  { id: 'vortex', label: 'Vortex', extensions: ['vortex', 'vtx'], description: 'Colunar Vortex' },
+  { id: 'parquet', label: 'Parquet', extensions: ['parquet', 'pq', 'parq'] },
+  { id: 'avro', label: 'Avro', extensions: ['avro'] },
+  { id: 'feather', label: 'Feather', extensions: ['feather', 'fea'] },
+  { id: 'arrow', label: 'Arrow', extensions: ['arrow', 'arrows', 'ipc'] },
+  { id: 'orc', label: 'ORC', extensions: ['orc'] },
+  { id: 'csv', label: 'CSV', extensions: ['csv', 'tsv', 'tab', 'psv', 'txt'] },
+  { id: 'geojson', label: 'GeoJSON', extensions: ['geojson'] },
+  { id: 'netcdf', label: 'NetCDF', extensions: ['nc', 'nc4', 'netcdf', 'cdf', 'h5', 'hdf5', 'he5'] },
+  { id: 'json', label: 'JSON', extensions: ['json', 'jsonl', 'ndjson'] },
+  { id: 'excel', label: 'Excel', extensions: ['xlsx', 'xlsm'] },
+  { id: 'vortex', label: 'Vortex', extensions: ['vortex', 'vtx'] },
 ]
 
 export const ACCEPT = FORMATS.flatMap((f) => f.extensions.map((e) => '.' + e)).join(',')

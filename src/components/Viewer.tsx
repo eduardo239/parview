@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { formatBytes, formatCount } from '../core/format'
 import type { Dataset, Row } from '../core/types'
+import { tableName } from '../core/labels'
+import { t, tr, useLocale } from '../i18n'
 import { ColumnsView } from './ColumnsView'
 import { DataGrid } from './DataGrid'
 import { GeoMap } from './GeoMap'
@@ -27,18 +29,19 @@ export function Viewer({ dataset, onClose, onOpen, themeToggle }: Props) {
   const table = ds.tables[tableIdx]
   const [selected, setSelected] = useState<{ index: number; row: Row } | null>(null)
   const [loadingAll, setLoadingAll] = useState(false)
+  const locale = useLocale()
 
   const tabs = useMemo(() => {
-    const t: { id: TabId; label: string; icon: React.ReactNode; count?: number }[] = []
-    if (ds.geojson) t.push({ id: 'map', label: 'Mapa', icon: <IconMap /> })
-    if (ds.grids?.length) t.push({ id: 'grid', label: 'Grade', icon: <IconGrid /> })
-    if (ds.tables.length) t.push({ id: 'data', label: ds.grids ? 'Variáveis' : 'Dados', icon: <IconTable /> })
-    if (ds.tables.length && !ds.grids) t.push({ id: 'columns', label: 'Colunas', icon: <IconColumns />, count: table?.columns.length })
-    if (ds.tables.length && !ds.grids) t.push({ id: 'schema', label: 'Esquema', icon: <IconSchema /> })
-    if (ds.json !== undefined) t.push({ id: 'json', label: 'JSON', icon: <IconBraces /> })
-    t.push({ id: 'meta', label: 'Metadados', icon: <IconInfo /> })
-    return t
-  }, [ds, table])
+        const list: { id: TabId; label: string; icon: React.ReactNode; count?: number }[] = []
+    if (ds.geojson) list.push({ id: 'map', label: t('tab.map'), icon: <IconMap /> })
+    if (ds.grids?.length) list.push({ id: 'grid', label: t('tab.grid'), icon: <IconGrid /> })
+    if (ds.tables.length) list.push({ id: 'data', label: t(ds.grids ? 'tab.variables' : 'tab.data'), icon: <IconTable /> })
+    if (ds.tables.length && !ds.grids) list.push({ id: 'columns', label: t('tab.columns'), icon: <IconColumns />, count: table?.columns.length })
+    if (ds.tables.length && !ds.grids) list.push({ id: 'schema', label: t('tab.schema'), icon: <IconSchema /> })
+    if (ds.json !== undefined) list.push({ id: 'json', label: t('tab.json'), icon: <IconBraces /> })
+    list.push({ id: 'meta', label: t('tab.meta'), icon: <IconInfo /> })
+    return list
+  }, [ds, table, locale])
   const [tab, setTab] = useState<TabId>(tabs[0].id)
   useEffect(() => { setTab(tabs[0].id); setTableIdx(0); setSelected(null) }, [dataset]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -47,7 +50,7 @@ export function Viewer({ dataset, onClose, onOpen, themeToggle }: Props) {
     setLoadingAll(true)
     try {
       const rows = await table.fetch(0, table.rowCount)
-      const tables = ds.tables.map((t, i) => (i === tableIdx ? { ...t, rows, fetch: undefined } : t))
+      const tables = ds.tables.map((tb, i) => (i === tableIdx ? { ...tb, rows, fetch: undefined } : tb))
       setDs({ ...ds, tables, notes: undefined })
     } finally {
       setLoadingAll(false)
@@ -64,33 +67,33 @@ export function Viewer({ dataset, onClose, onOpen, themeToggle }: Props) {
           <span className="badge">{ds.formatLabel}</span>
         </div>
         <div className="stats">
-          {table && <span><b>{formatCount(table.truncated?.total ?? table.rowCount)}</b> {ds.grids ? 'variáveis' : 'linhas'}</span>}
-          {table && !ds.grids && <span><b>{cols}</b> colunas</span>}
+          {table && <span><b>{formatCount(table.truncated?.total ?? table.rowCount)}</b> {t(ds.grids ? 'stats.vars' : 'stats.rows')}</span>}
+          {table && !ds.grids && <span><b>{cols}</b> {t('stats.cols')}</span>}
           <span><b>{formatBytes(ds.fileSize)}</b></span>
         </div>
-        <button className="btn sm" onClick={onOpen}>Abrir outro</button>
+        <button className="btn sm" onClick={onOpen}>{t('viewer.openOther')}</button>
         {themeToggle}
-        <button className="btn ghost icon" onClick={onClose} aria-label="Fechar arquivo" title="Fechar"><IconX /></button>
+        <button className="btn ghost icon" onClick={onClose} aria-label={t('viewer.closeFile')} title={t('close')}><IconX /></button>
       </header>
       <nav className="tabs" role="tablist">
-        {tabs.map((t) => (
-          <button key={t.id} role="tab" className="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}>
-            {t.icon}{t.label}{t.count !== undefined && <span className="count">{t.count}</span>}
+        {tabs.map((tb) => (
+          <button key={tb.id} role="tab" className="tab" aria-selected={tab === tb.id} onClick={() => setTab(tb.id)}>
+            {tb.icon}{tb.label}{tb.count !== undefined && <span className="count">{tb.count}</span>}
           </button>
         ))}
       </nav>
       {ds.notes?.map((n, i) => (
-        <div className="notice" key={i}><IconAlert size={16} /><span>{n}</span></div>
+        <div className="notice" key={i}><IconAlert size={16} /><span>{tr(n)}</span></div>
       ))}
       {table?.truncated && tab === 'data' && (
-        <div className="notice"><IconAlert size={16} /><span>Exibindo as primeiras {formatCount(table.truncated.shown)} linhas{table.truncated.total ? ` de ${formatCount(table.truncated.total)}` : ''} para manter o navegador responsivo.</span></div>
+        <div className="notice"><IconAlert size={16} /><span>{table.truncated.total ? t('viewer.truncatedOf', { shown: table.truncated.shown, total: table.truncated.total }) : t('viewer.truncated', { shown: table.truncated.shown })}</span></div>
       )}
       {ds.tables.length > 1 && (tab === 'data' || tab === 'columns' || tab === 'schema') && (
         <div className="toolbar" style={{ paddingBottom: 0, borderBottom: 0 }}>
-          <div className="segmented" role="group" aria-label="Tabelas">
-            {ds.tables.map((t, i) => (
+          <div className="segmented" role="group" aria-label={t('viewer.tables')}>
+            {ds.tables.map((tb, i) => (
               <button key={i} aria-pressed={i === tableIdx} onClick={() => { setTableIdx(i); setSelected(null) }}>
-                {t.name} <span className="muted">{formatCount(t.rowCount)}</span>
+                {tableName(tb)} <span className="muted">{formatCount(tb.rowCount)}</span>
               </button>
             ))}
           </div>

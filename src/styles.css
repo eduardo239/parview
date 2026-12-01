@@ -505,3 +505,15 @@ button { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ------------------------------------------------------------ language picker */
+.lang-picker {
+  position: relative; display: inline-flex; align-items: center; gap: 6px;
+  height: 34px; padding: 0 10px; border-radius: 9px;
+  color: var(--text-2); font-size: 12.5px; font-weight: 600; cursor: pointer;
+}
+.lang-picker:hover { background: var(--bg-hover); color: var(--text); }
+.lang-picker:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* The native select stays on top (transparent) so it keeps keyboard and screen-reader behaviour. */
+.lang-picker select { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.top-actions { display: flex; align-items: center; gap: 4px; }

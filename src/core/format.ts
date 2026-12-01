@@ -1,3 +1,4 @@
+import { intlLocale, isMsg, tr } from '../i18n'
 import type { Field, Kind } from './types'
 
 const pad = (n: number, w = 2) => String(n).padStart(w, '0')
@@ -22,7 +23,7 @@ export function formatBytes(n: number): string {
 }
 
 export function formatCount(n: number): string {
-  return n.toLocaleString('pt-BR')
+  return n.toLocaleString(intlLocale())
 }
 
 function hex(bytes: Uint8Array, max = 16): string {
@@ -45,6 +46,7 @@ export function formatCell(v: unknown, max = 200): string {
   }
   if (v instanceof Date) return formatDate(v)
   if (v instanceof Uint8Array) return `0x${hex(v)} (${v.length} B)`
+  if (isMsg(v)) return tr(v)
   const s = stringifyCompact(v, max)
   return s.length > max ? s.slice(0, max) + '…' : s
 }
@@ -143,7 +145,13 @@ export function compareValues(a: unknown, b: unknown): number {
   if ((typeof a === 'bigint' || typeof a === 'number') && (typeof b === 'bigint' || typeof b === 'number')) return Number(a) - Number(b)
   if (a instanceof Date && b instanceof Date) return a.getTime() - b.getTime()
   if (typeof a === 'boolean' && typeof b === 'boolean') return a ? 1 : -1
-  return collator.compare(formatCell(a, 1000), formatCell(b, 1000))
+  return collator().compare(formatCell(a, 1000), formatCell(b, 1000))
 }
 
-const collator = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' })
+const collators = new Map<string, Intl.Collator>()
+function collator(): Intl.Collator {
+  const loc = intlLocale()
+  let c = collators.get(loc)
+  if (!c) { c = new Intl.Collator(loc, { numeric: true, sensitivity: 'base' }); collators.set(loc, c) }
+  return c
+}

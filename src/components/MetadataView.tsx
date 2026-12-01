@@ -1,5 +1,6 @@
 import { formatBytes, formatCell, formatCount } from '../core/format'
 import type { Dataset } from '../core/types'
+import { metaKey, resolveMsgs, t } from '../i18n'
 import { JsonTree } from './JsonTree'
 
 const isScalar = (v: unknown) => v === null || ['string', 'number', 'bigint', 'boolean'].includes(typeof v) || v instanceof Date
@@ -14,7 +15,7 @@ function MiniTable({ rows }: { rows: Record<string, unknown>[] }) {
   return (
     <div style={{ maxHeight: 420, overflow: 'auto' }}>
       <table className="mini-table">
-        <thead><tr>{keys.map((k) => <th key={k}>{k}</th>)}</tr></thead>
+        <thead><tr>{keys.map((k) => <th key={k}>{metaKey(k)}</th>)}</tr></thead>
         <tbody>
           {rows.slice(0, 1000).map((r, i) => (
             <tr key={i}>{keys.map((k) => <td key={k} title={formatCell(r[k], 1000)}>{r[k] === undefined ? '' : formatCell(r[k], 120)}</td>)}</tr>
@@ -26,21 +27,22 @@ function MiniTable({ rows }: { rows: Record<string, unknown>[] }) {
 }
 
 export function MetadataView({ ds }: { ds: Dataset }) {
-  const meta = ds.metadata ?? {}
+  const meta = resolveMsgs(ds.metadata ?? {}) as Record<string, unknown>
   const tiles: [string, string][] = [
-    ['Arquivo', ds.fileName],
-    ['Formato', ds.formatLabel],
-    ['Tamanho', `${formatBytes(ds.fileSize)} (${formatCount(ds.fileSize)} bytes)`],
+    [t('meta.file'), ds.fileName],
+    [t('meta.format'), ds.formatLabel],
+    [t('meta.size'), `${formatBytes(ds.fileSize)} (${t('meta.bytes', { n: ds.fileSize })})`],
   ]
   const blocks: [string, unknown][] = []
   for (const [k, v] of Object.entries(meta)) {
-    if (isScalar(v)) tiles.push([k, typeof v === 'number' ? formatCount(v) : formatCell(v, 400)])
-    else if (Array.isArray(v) && v.every(isScalar) && v.length <= 12) tiles.push([k, v.map((x) => formatCell(x)).join(', ') || '—'])
-    else blocks.push([k, v])
+    const label = metaKey(k)
+    if (isScalar(v)) tiles.push([label, typeof v === 'number' ? formatCount(v) : formatCell(v, 400)])
+    else if (Array.isArray(v) && v.every(isScalar) && v.length <= 12) tiles.push([label, v.map((x) => formatCell(x)).join(', ') || '—'])
+    else blocks.push([label, v])
   }
   return (
     <div className="scroll-pane">
-      <h3 className="section-title">Resumo</h3>
+      <h3 className="section-title">{t('meta.summary')}</h3>
       <div className="meta-grid">
         {tiles.map(([k, v]) => <div className="meta-tile" key={k}><small>{k}</small><b>{v}</b></div>)}
       </div>

@@ -2,6 +2,8 @@ import { useMemo } from 'react'
 import { computeStats, STATS_SAMPLE, type ColumnStats } from '../core/stats'
 import { formatCell, formatCount, formatFloat } from '../core/format'
 import type { DataTable, Field } from '../core/types'
+import { fieldLabel } from '../core/labels'
+import { t } from '../i18n'
 import { KindIcon } from './KindIcon'
 
 function Hist({ s }: { s: NonNullable<ColumnStats['hist']> }) {
@@ -9,7 +11,7 @@ function Hist({ s }: { s: NonNullable<ColumnStats['hist']> }) {
   const w = 100 / s.bins.length
   return (
     <>
-      <svg className="hist" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="Histograma">
+      <svg className="hist" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label={t('col.histogram')}>
         {s.bins.map((b, i) => {
           const h = (b / max) * 38
           return (
@@ -28,16 +30,16 @@ function ColumnCard({ field, stats }: { field: Field; stats: ColumnStats }) {
   const filled = stats.count - stats.nulls
   const pct = stats.count ? (filled / stats.count) * 100 : 0
   const metrics: [string, string][] = [
-    ['Válidos', `${pct.toFixed(pct === 100 || pct === 0 ? 0 : 1)}%`],
-    ['Nulos', formatCount(stats.nulls)],
-    ['Distintos', field.kind === 'nested' || field.kind === 'binary' ? '—' : `${formatCount(stats.distinct)}${stats.distinctCapped ? '+' : ''}`],
+    [t('col.valid'), `${pct.toFixed(pct === 100 || pct === 0 ? 0 : 1)}%`],
+    [t('col.nulls'), formatCount(stats.nulls)],
+    [t('col.distinct'), field.kind === 'nested' || field.kind === 'binary' ? '—' : `${formatCount(stats.distinct)}${stats.distinctCapped ? '+' : ''}`],
   ]
   if (stats.mean !== undefined) {
-    metrics.push(['Mín', formatCell(stats.min)], ['Média', formatFloat(Number(stats.mean.toPrecision(6)))], ['Máx', formatCell(stats.max)])
+    metrics.push([t('col.min'), formatCell(stats.min)], [t('col.mean'), formatFloat(Number(stats.mean.toPrecision(6)))], [t('col.max'), formatCell(stats.max)])
   } else if (stats.min instanceof Date) {
-    metrics.push(['De', formatCell(stats.min)], ['', ''], ['Até', formatCell(stats.max)])
+    metrics.push([t('col.from'), formatCell(stats.min)], ['', ''], [t('col.to'), formatCell(stats.max)])
   } else if (stats.maxLen !== undefined) {
-    metrics.push(['Compr. mín', String(stats.minLen)], ['', ''], ['Compr. máx', String(stats.maxLen)])
+    metrics.push([t('col.minLen'), String(stats.minLen)], ['', ''], [t('col.maxLen'), String(stats.maxLen)])
   } else if (stats.trues !== undefined) {
     metrics.push(['true', formatCount(stats.trues)], ['', ''], ['false', formatCount(filled - stats.trues)])
   }
@@ -47,22 +49,22 @@ function ColumnCard({ field, stats }: { field: Field; stats: ColumnStats }) {
     <div className="card">
       <div className="card-head">
         <KindIcon kind={field.kind} />
-        <h3 title={field.name}>{field.name}</h3>
+        <h3 title={fieldLabel(field)}>{fieldLabel(field)}</h3>
         <span className="type-pill" title={field.type}>{field.type}</span>
       </div>
       <div className="card-body">
-        <div className="nullbar" title={`${pct.toFixed(1)}% preenchidos`}><div style={{ width: `${pct}%` }} /></div>
+        <div className="nullbar" title={t('col.filled', { pct: pct.toFixed(1) })}><div style={{ width: `${pct}%` }} /></div>
         <div className="metric-row">
           {metrics.map(([k, v], i) => (k ? <div className="metric" key={i}><small>{k}</small><b title={v}>{v}</b></div> : <div key={i} />))}
         </div>
         {stats.hist && <Hist s={stats.hist} />}
         {showTop && (
           <div className="topvals">
-            {stats.top.map((t) => (
-              <div className="topval" key={t.value}>
-                <div className="bar" style={{ width: `${(t.n / topMax) * 100}%` }} />
-                <span title={t.value}>{t.value === '' ? <i className="muted">(vazio)</i> : t.value}</span>
-                <span className="n">{formatCount(t.n)}</span>
+            {stats.top.map((top) => (
+              <div className="topval" key={top.value}>
+                <div className="bar" style={{ width: `${(top.n / topMax) * 100}%` }} />
+                <span title={top.value}>{top.value === '' ? <i className="muted">{t('col.emptyValue')}</i> : top.value}</span>
+                <span className="n">{formatCount(top.n)}</span>
               </div>
             ))}
           </div>
@@ -76,11 +78,11 @@ export function ColumnsView({ table }: { table: DataTable }) {
   const rows = table.rows
   const stats = useMemo(() => (rows ? table.columns.map((c, i) => computeStats(rows, i, c.kind)) : null), [rows, table.columns])
   if (!rows || !stats) {
-    return <div className="empty">Carregue todas as linhas (aba Dados → “Carregar tudo”) para calcular o perfil das colunas.</div>
+    return <div className="empty">{t('col.needAll')}</div>
   }
   return (
     <div className="scroll-pane">
-      {rows.length > STATS_SAMPLE && <p className="muted" style={{ marginTop: 0 }}>Estatísticas calculadas sobre as primeiras {formatCount(STATS_SAMPLE)} linhas.</p>}
+      {rows.length > STATS_SAMPLE && <p className="muted" style={{ marginTop: 0 }}>{t('col.sample', { n: STATS_SAMPLE })}</p>}
       <div className="cards">
         {table.columns.map((c, i) => <ColumnCard key={i} field={c} stats={stats[i]} />)}
       </div>

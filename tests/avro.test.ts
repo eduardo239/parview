@@ -19,7 +19,7 @@ describe('Avro', () => {
       expect(formatCell(r.ts)).toMatch(/^2024-01-01 \d\d:07:00$/)
       expect(r.hash).toEqual(new Uint8Array([0, 0, 0, 2]))
       expect(String(r.price)).toMatch(/^\d+\.\d\d$/)
-      expect(ds.metadata!.Codec).toBe(codec)
+      expect(ds.metadata!.codec).toBe(codec)
     })
   }
 })
