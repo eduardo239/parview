@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { compareValues, formatCell } from '../core/format'
-import type { DataTable, Field, Row } from '../core/types'
+import { UserFacingError, type DataTable, type Field, type Row } from '../core/types'
 import { fieldLabel, tableName } from '../core/labels'
 import { t } from '../i18n'
 import { IconChevronDown, IconChevronUp, IconDownload, IconSearch, IconX } from './Icons'
 import { KindIcon } from './KindIcon'
+import { ExportDialog, type ExportScope } from './ExportDialog'
 
 const ROW_H = 34
 const OVERSCAN = 12
 const PAGE = 500
+const EXPORT_FETCH_LIMIT = 2_000_000
 
 interface Props {
   table: DataTable
@@ -16,6 +18,8 @@ interface Props {
   onSelect: (index: number | null, row: Row | null) => void
   onLoadAll?: () => void
   loadingAll?: boolean
+  /** Base name used for exported files. */
+  exportName?: string
 }
 
 function initialWidth(f: Field, rows: Row[] | undefined, i: number): number {
@@ -42,7 +46,7 @@ function Cell({ v, field, width }: { v: unknown; field: Field; width: number }) 
   return <div className={`g-cell ${kindCls}`} style={style} title={text.length > 30 ? text : undefined}><span>{text}</span></div>
 }
 
-export function DataGrid({ table, selected, onSelect, onLoadAll, loadingAll }: Props) {
+export function DataGrid({ table, selected, onSelect, onLoadAll, loadingAll, exportName }: Props) {
   const { columns, rows, rowCount } = table
   const lazy = !rows && !!table.fetch
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -55,6 +59,7 @@ export function DataGrid({ table, selected, onSelect, onLoadAll, loadingAll }: P
   const [pages, setPages] = useState<Map<number, Row[]>>(new Map())
   const pending = useRef(new Set<number>())
   const [resizing, setResizing] = useState<number | null>(null)
+  const [exporting, setExporting] = useState(false)
 
   useEffect(() => {
     setWidths(columns.map((c, i) => initialWidth(c, rows, i)))
@@ -173,22 +178,14 @@ export function DataGrid({ table, selected, onSelect, onLoadAll, loadingAll }: P
     window.addEventListener('pointerup', up)
   }
 
-  const exportCsv = async () => {
-    if (!rows) return
-    const Papa = (await import('papaparse')).default
-    const n = order ? order.length : rows.length
-    const data: string[][] = [columns.map(fieldLabel)]
-    for (let i = 0; i < n; i++) {
-      const r = rows[order ? order[i] : i]
-      data.push(r.map((v) => (v === null || v === undefined ? '' : formatCell(v, Infinity))))
+  const getExportRows = async (scope: ExportScope): Promise<Row[]> => {
+    if (rows) {
+      if (scope === 'all' || !order) return rows
+      return Array.from(order, (i) => rows[i])
     }
-    const csv = Papa.unparse(data, { escapeFormulae: true })
-    const url = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }))
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `${tableName(table) || 'data'}.csv`
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    if (!table.fetch) return []
+    if (rowCount > EXPORT_FETCH_LIMIT) throw new UserFacingError('export.err.tooMany', { n: rowCount, max: EXPORT_FETCH_LIMIT })
+    return table.fetch(0, rowCount)
   }
 
   const onKey = (e: React.KeyboardEvent) => {
@@ -252,7 +249,7 @@ export function DataGrid({ table, selected, onSelect, onLoadAll, loadingAll }: P
         {lazy && onLoadAll && (
           <button className="btn sm" onClick={onLoadAll} disabled={loadingAll}>{t(loadingAll ? 'grid.loading' : 'grid.loadAll')}</button>
         )}
-        {!lazy && <button className="btn sm" onClick={exportCsv} title={t('grid.exportTitle')}><IconDownload size={14} /> CSV</button>}
+        <button className="btn sm" onClick={() => setExporting(true)} title={t('grid.exportTitle')}><IconDownload size={14} /> {t('export.button')}</button>
       </div>
       <div className="grid-wrap">
         <div
@@ -294,6 +291,15 @@ export function DataGrid({ table, selected, onSelect, onLoadAll, loadingAll }: P
           {visibleCount === 0 && <div className="empty" style={{ height: 200 }}>{t(debounced ? 'grid.noMatch' : 'grid.empty')}</div>}
         </div>
       </div>
+      {exporting && (
+        <ExportDialog
+          table={table}
+          baseName={exportName ?? (tableName(table) || 'data')}
+          viewCount={order ? order.length : null}
+          getRows={getExportRows}
+          onClose={() => setExporting(false)}
+        />
+      )}
     </div>
   )
 }
