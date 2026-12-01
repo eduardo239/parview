@@ -33,7 +33,7 @@ npm test           # testes com arquivos reais de cada formato
 npm run build      # build de produção em dist/
 ```
 
-O suporte a Vortex exige compilar o leitor WASM (Rust + [wasm-pack](https://github.com/rustwasm/wasm-pack)):
+O suporte a Vortex exige compilar o leitor WASM (Rust + [wasm-pack](https://github.com/wasm-bindgen/wasm-pack)):
 
 ```bash
 npm run build:vortex   # gera public/vendor/vortex/
