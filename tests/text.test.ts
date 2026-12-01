@@ -14,14 +14,14 @@ describe('text formats', () => {
     expect(t.rowCount).toBe(500)
     expect(t.columns.map((c) => c.type)).toEqual(['integer', 'string', 'string', 'float', 'integer', 'boolean', 'float', 'date', 'datetime'])
     expect(t.rows![0][0]).toBe(1)
-    expect(ds.metadata!.Delimitador).toBe(',')
+    expect(ds.metadata!.delimiter).toBe(',')
   })
   it('csv semicolon latin1 without header', async () => {
     const bytes = new Uint8Array([...'1;São;2,5\n2;Ação;3\n'].map((c) => c.charCodeAt(0)))
     const ds = await readCsv(new Blob([bytes]), 'x.csv')
-    expect(ds.metadata!.Codificação).toBe('Windows-1252')
+    expect(ds.metadata!.encoding).toBe('Windows-1252')
     expect(ds.tables[0].rows![0][1]).toBe('São')
-    expect(ds.tables[0].columns[0].name).toBe('coluna_1')
+    expect(ds.tables[0].columns[0].name).toBe('column_1')
   })
   it('json with nested table', async () => {
     const ds = await readJson(fixture('cidades.json'), 'cidades.json')

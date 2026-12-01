@@ -1,5 +1,6 @@
 import { inferField } from '../core/format'
 import { readText } from '../core/text'
+import { msg } from '../i18n'
 import { MAX_ROWS, UserFacingError, type DataTable, type Dataset, type Field, type GeoJSONLike, type Row } from '../core/types'
 
 const isPlainObject = (v: unknown): v is Record<string, unknown> =>
@@ -48,7 +49,7 @@ function parseNdjson(text: string): unknown[] {
     const l = lines[i].trim()
     if (!l) continue
     try { out.push(JSON.parse(l)) } catch {
-      throw new UserFacingError(`JSON inválido na linha ${i + 1}.`)
+      throw new UserFacingError('err.jsonLine', { n: i + 1 })
     }
   }
   return out
@@ -62,7 +63,7 @@ export async function readJson(file: Blob, name: string): Promise<Dataset> {
   else {
     try { root = JSON.parse(text) } catch (e) {
       try { root = parseNdjson(text); variant = 'JSON Lines' } catch {
-        throw new UserFacingError(`JSON inválido: ${(e as Error).message}`)
+        throw new UserFacingError('err.jsonInvalid', { msg: (e as Error).message })
       }
     }
   }
@@ -78,10 +79,10 @@ export async function readJson(file: Blob, name: string): Promise<Dataset> {
     tables,
     json: root,
     metadata: {
-      Variante: variant,
-      Codificação: encoding,
-      Raiz: Array.isArray(root) ? `array (${root.length} itens)` : root === null ? 'null' : typeof root,
-      'Tabelas detectadas': tables.map((t) => `${t.name} (${t.rowCount} linhas)`),
+      variant,
+      encoding,
+      root: Array.isArray(root) ? msg('v.jsonRootArray', { n: root.length }) : root === null ? 'null' : typeof root,
+      detectedTables: tables.map((t) => msg('v.jsonTable', { name: String(t.name), n: t.rowCount })),
     },
   }
 }
@@ -92,9 +93,11 @@ export function geojsonDataset(root: GeoJSONLike, name: string, size: number): D
   const items = features.map((f, i) => {
     const g = f?.geometry?.type ?? 'null'
     geomTypes.set(g, (geomTypes.get(g) ?? 0) + 1)
-    return { '#': i, geometria: g, ...(f?.properties ?? {}) }
+    return { '#': i, geometry: g, ...(f?.properties ?? {}) }
   })
   const table = tableFromObjects('features', items)
+  const geomCol = table.columns.find((c) => c.name === 'geometry')
+  if (geomCol) geomCol.label = msg('field.geometry')
   return {
     format: 'geojson',
     formatLabel: 'GeoJSON',
@@ -104,9 +107,9 @@ export function geojsonDataset(root: GeoJSONLike, name: string, size: number): D
     geojson: { type: 'FeatureCollection', features },
     json: root,
     metadata: {
-      Tipo: root.type,
-      Features: features.length,
-      Geometrias: Object.fromEntries(geomTypes),
+      type: root.type,
+      features: features.length,
+      geometries: Object.fromEntries(geomTypes),
       ...Object.fromEntries(Object.entries(root).filter(([k]) => !['type', 'features'].includes(k))),
     },
   }
@@ -115,8 +118,8 @@ export function geojsonDataset(root: GeoJSONLike, name: string, size: number): D
 export async function readGeoJson(file: Blob, name: string): Promise<Dataset> {
   const { text } = await readText(file, name)
   let root: unknown
-  try { root = JSON.parse(text) } catch (e) { throw new UserFacingError(`GeoJSON inválido: ${(e as Error).message}`) }
-  if (!isPlainObject(root) || typeof root.type !== 'string') throw new UserFacingError('GeoJSON inválido: objeto raiz sem "type".')
+  try { root = JSON.parse(text) } catch (e) { throw new UserFacingError('err.geojsonInvalid', { msg: (e as Error).message }) }
+  if (!isPlainObject(root) || typeof root.type !== 'string') throw new UserFacingError('err.geojsonNoType')
   if (root.type !== 'FeatureCollection' && root.type !== 'Feature') {
     root = { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: root, properties: {} }] }
   }

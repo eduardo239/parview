@@ -1,5 +1,6 @@
 import { unzipSync } from 'fflate'
 import { inferField } from '../core/format'
+import { msg } from '../i18n'
 import { UserFacingError, type DataTable, type Dataset, type Row } from '../core/types'
 
 /*
@@ -97,16 +98,16 @@ export async function readExcel(file: Blob, name: string): Promise<Dataset> {
       filter: (f) => {
         if (!/^(xl\/|\[Content_Types\]|docProps\/)/.test(f.name) || !/\.(xml|rels)$/.test(f.name)) return false
         total += f.originalSize
-        if (total > MAX_UNZIPPED) throw new UserFacingError('Planilha descompactada excede o limite de segurança (512 MB).')
+        if (total > MAX_UNZIPPED) throw new UserFacingError('err.xlsxTooLarge')
         return true
       },
     })
   } catch (e) {
     if (e instanceof UserFacingError) throw e
-    throw new UserFacingError('Não foi possível abrir o arquivo como XLSX (zip inválido). Arquivos .xls antigos não são suportados.')
+    throw new UserFacingError('err.xlsxZip')
   }
   const text = (p: string) => (files[p] ? new TextDecoder().decode(files[p]) : '')
-  if (!files['xl/workbook.xml']) throw new UserFacingError('XLSX inválido: xl/workbook.xml ausente.')
+  if (!files['xl/workbook.xml']) throw new UserFacingError('err.xlsxNoWorkbook')
 
   // Workbook: sheet names and relationships
   const sheets: { name: string; rid: string; state?: string }[] = []
@@ -208,7 +209,7 @@ export async function readExcel(file: Blob, name: string): Promise<Dataset> {
                     } else if (formula) v = `=${formula}`
                 }
                 if (v !== null && v !== '') {
-                  if (--cellBudget < 0) throw new UserFacingError('Planilha grande demais para visualizar no navegador.')
+                  if (--cellBudget < 0) throw new UserFacingError('err.xlsxCells')
                   ;(grid[row] ??= [])[cell.col] = v
                   if (cell.col + 1 > maxCol) maxCol = cell.col + 1
                 }
@@ -250,12 +251,12 @@ export async function readExcel(file: Blob, name: string): Promise<Dataset> {
     while (rows.length && rows[rows.length - 1].every((v) => v === null)) rows.pop()
     const columns = names.map((n, i) => {
       const f = inferField(n, rows.slice(0, 5000).map((r) => r[i]))
-      f.meta = { coluna: colName(i) }
+      f.meta = { col: colName(i) }
       return f
     })
-    tables.push({ name: sh.name + (sh.state && sh.state !== 'visible' ? ' (oculta)' : ''), columns, rowCount: rows.length, rows })
+    tables.push({ name: sh.state && sh.state !== 'visible' ? msg('table.hidden', { name: sh.name }) : sh.name, columns, rowCount: rows.length, rows })
   }
-  if (!tables.length) throw new UserFacingError('Nenhuma planilha encontrada no arquivo.')
+  if (!tables.length) throw new UserFacingError('err.xlsxNoSheets')
 
   // Document properties
   const props: Record<string, string> = {}
@@ -272,14 +273,14 @@ export async function readExcel(file: Blob, name: string): Promise<Dataset> {
     fileSize: file.size,
     tables,
     metadata: {
-      Planilhas: sheets.map((s) => s.name),
-      'Sistema de datas': date1904 ? '1904' : '1900',
-      'Fórmulas por planilha': formulas,
-      ...(Object.keys(definedNames).length ? { 'Nomes definidos': definedNames } : {}),
-      Propriedades: props,
+      sheets: sheets.map((s) => s.name),
+      dateSystem: date1904 ? '1904' : '1900',
+      formulasPerSheet: formulas,
+      ...(Object.keys(definedNames).length ? { definedNames } : {}),
+      properties: props,
     },
     notes: Object.values(formulas).some((n) => n > 0)
-      ? ['Células com fórmula exibem o último valor calculado salvo no arquivo (ou a própria fórmula, quando não há valor salvo).']
+      ? [msg('note.excelFormulas')]
       : undefined,
   }
 }

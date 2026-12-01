@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { formatCell, formatDate } from '../core/format'
 import { IconChevron } from './Icons'
+import { isMsg, t, tr } from '../i18n'
 
 const CHUNK = 100
 
 function isContainer(v: unknown): v is object {
-  return typeof v === 'object' && v !== null && !(v instanceof Date) && !(v instanceof Uint8Array)
+  return typeof v === 'object' && v !== null && !(v instanceof Date) && !(v instanceof Uint8Array) && !isMsg(v)
 }
 
 function entriesOf(v: object): [string, unknown][] {
@@ -27,6 +28,7 @@ export function Leaf({ value }: { value: unknown }) {
   if (typeof value === 'boolean') return <span className="jt-bool">{String(value)}</span>
   if (value instanceof Date) return <span className="jt-date">{formatDate(value)}</span>
   if (value instanceof Uint8Array) return <span className="jt-bin">{formatCell(value)}</span>
+  if (isMsg(value)) return <span className="jt-str">{tr(value)}</span>
   return <span>{String(value)}</span>
 }
 
@@ -44,7 +46,7 @@ function Node({ name, value, depth, isIndex, defaultDepth }: { name?: string; va
   return (
     <div>
       <div className="jt-row">
-        <button className={`jt-toggle${open ? ' open' : ''}`} onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? 'Recolher' : 'Expandir'}>
+        <button className={`jt-toggle${open ? ' open' : ''}`} onClick={() => setOpen(!open)} aria-expanded={open} aria-label={t(open ? 'collapse' : 'expand')}>
           <IconChevron size={12} />
         </button>
         {label}
@@ -55,7 +57,7 @@ function Node({ name, value, depth, isIndex, defaultDepth }: { name?: string; va
           {entries.map(([k, v]) => <Node key={k} name={k} value={v} depth={depth + 1} isIndex={arr} defaultDepth={defaultDepth} />)}
           {n > limit && (
             <button className="jt-more" onClick={() => setLimit(limit + CHUNK * 5)}>
-              mostrar mais {Math.min(CHUNK * 5, n - limit)} de {n - limit} restantes…
+              {t('json.more', { n: Math.min(CHUNK * 5, n - limit), rest: n - limit })}
             </button>
           )}
         </div>

@@ -1,13 +1,14 @@
 import { stringifyCompact } from '../core/format'
 import { UserFacingError, type Dataset, type Field, type GridVariable, type Row } from '../core/types'
+import { msg } from '../i18n'
 
 const SUMMARY_COLUMNS: Field[] = [
-  { name: 'variável', type: 'string', kind: 'string' },
-  { name: 'dimensões', type: 'string', kind: 'string' },
-  { name: 'forma', type: 'string', kind: 'string' },
-  { name: 'tipo', type: 'string', kind: 'string' },
-  { name: 'unidades', type: 'string', kind: 'string' },
-  { name: 'descrição', type: 'string', kind: 'string' },
+  { name: 'variable', label: msg('field.variable'), type: 'string', kind: 'string' },
+  { name: 'dimensions', label: msg('field.dimensions'), type: 'string', kind: 'string' },
+  { name: 'shape', label: msg('field.shape'), type: 'string', kind: 'string' },
+  { name: 'type', label: msg('field.type'), type: 'string', kind: 'string' },
+  { name: 'units', label: msg('field.units'), type: 'string', kind: 'string' },
+  { name: 'description', label: msg('field.description'), type: 'string', kind: 'string' },
 ]
 
 function attrValue(v: unknown): unknown {
@@ -37,7 +38,7 @@ function summaryRow(v: Omit<GridVariable, 'read' | 'coords'>): Row {
   return [
     v.path,
     v.dims.length ? v.dims.join(', ') : '—',
-    v.shape.length ? v.shape.join(' × ') : 'escalar',
+    v.shape.length ? v.shape.join(' × ') : msg('nc.scalar'),
     v.dtype,
     String(v.attrs.units ?? ''),
     String(v.attrs.long_name ?? v.attrs.standard_name ?? v.attrs.description ?? ''),
@@ -50,7 +51,7 @@ async function readClassic(bytes: Uint8Array, name: string, size: number): Promi
   try {
     reader = new NetCDFReader(bytes)
   } catch (e) {
-    throw new UserFacingError(`NetCDF inválido: ${(e as Error).message}`)
+    throw new UserFacingError('err.ncInvalid', { msg: (e as Error).message })
   }
   const dims = reader.dimensions
   const recordLen = reader.recordDimension?.length ?? 0
@@ -87,12 +88,12 @@ async function readClassic(bytes: Uint8Array, name: string, size: number): Promi
     formatLabel: 'NetCDF',
     fileName: name,
     fileSize: size,
-    tables: [{ name: 'variáveis', columns: SUMMARY_COLUMNS, rows: vars.map(summaryRow), rowCount: vars.length }],
+    tables: [{ name: msg('table.variables'), columns: SUMMARY_COLUMNS, rows: vars.map(summaryRow), rowCount: vars.length }],
     grids: vars,
     metadata: {
-      Formato: `NetCDF clássico (${reader.version})`,
-      Dimensões: Object.fromEntries(dims.map((d, i) => [d.name, i === recordId ? `${recordLen} (ilimitada)` : d.size])),
-      'Atributos globais': globals,
+      format: msg('nc.classic', { v: reader.version }),
+      dimensions: Object.fromEntries(dims.map((d, i) => [d.name, i === recordId ? msg('nc.unlimited', { n: recordLen }) : d.size])),
+      globalAttributes: globals,
     },
   }
 }
@@ -121,14 +122,14 @@ async function readHdf5(bytes: Uint8Array, name: string, size: number): Promise<
     file = new h5wasm.File(path, 'r')
   } catch (e) {
     FS.unlink(path)
-    throw new UserFacingError(`Não foi possível abrir o arquivo HDF5/NetCDF-4: ${(e as Error).message}`)
+    throw new UserFacingError('err.hdf5Open', { msg: (e as Error).message })
   }
 
   const readAttrs = (obj: { attrs: Record<string, { value: unknown }> }) => {
     const out: Record<string, unknown> = {}
     for (const [k, a] of Object.entries(obj.attrs)) {
       if (k === 'DIMENSION_LIST' || k === 'REFERENCE_LIST') continue
-      try { out[k] = attrValue(a.value) } catch { out[k] = '(não legível)' }
+      try { out[k] = attrValue(a.value) } catch { out[k] = msg('nc.unreadable') }
     }
     return out
   }
@@ -216,13 +217,13 @@ async function readHdf5(bytes: Uint8Array, name: string, size: number): Promise<
     formatLabel: netcdf4 ? 'NetCDF-4' : 'HDF5',
     fileName: name,
     fileSize: size,
-    tables: [{ name: 'variáveis', columns: SUMMARY_COLUMNS, rows: vars.map(summaryRow), rowCount: vars.length }],
+    tables: [{ name: msg('table.variables'), columns: SUMMARY_COLUMNS, rows: vars.map(summaryRow), rowCount: vars.length }],
     grids: vars,
     metadata: {
-      Formato: netcdf4 ? 'NetCDF-4 (HDF5)' : 'HDF5',
-      'Atributos globais': rootAttrs,
-      ...(Object.keys(groups).length ? { Grupos: groups } : {}),
-      Variáveis: Object.fromEntries(vars.map((v) => [v.path, `${v.dtype} [${v.shape.join(' × ') || 'escalar'}] ${stringifyCompact(v.dims)}`])),
+      format: netcdf4 ? 'NetCDF-4 (HDF5)' : 'HDF5',
+      globalAttributes: rootAttrs,
+      ...(Object.keys(groups).length ? { groups } : {}),
+      variables: Object.fromEntries(vars.map((v) => [v.path, v.shape.length ? `${v.dtype} [${v.shape.join(' × ')}] ${stringifyCompact(v.dims)}` : v.dtype])),
     },
   }
 }
@@ -230,9 +231,9 @@ async function readHdf5(bytes: Uint8Array, name: string, size: number): Promise<
 export async function readNetcdf(file: Blob, name: string): Promise<Dataset> {
   const bytes = new Uint8Array(await file.arrayBuffer())
   if (bytes[0] === 0x43 && bytes[1] === 0x44 && bytes[2] === 0x46) {
-    if (bytes[3] === 5) throw new UserFacingError('NetCDF CDF-5 (64-bit data) ainda não é suportado.')
+    if (bytes[3] === 5) throw new UserFacingError('err.ncCdf5')
     return readClassic(bytes, name, file.size)
   }
   if (bytes[0] === 0x89 && bytes[1] === 0x48) return readHdf5(bytes, name, file.size)
-  throw new UserFacingError('Arquivo NetCDF/HDF5 inválido.')
+  throw new UserFacingError('err.ncFormat')
 }

@@ -1,4 +1,5 @@
 import { inflateRaw, snappy, zstd } from '../core/codecs'
+import { msg } from '../i18n'
 import { MAX_ROWS, UserFacingError, type Dataset, type Field, type Kind, type Row } from '../core/types'
 
 /* Minimal, dependency-free Apache Avro Object Container File reader. */
@@ -114,7 +115,7 @@ function compile(schema: Schema, ctx: Ctx, ns?: string): { dec: Decoder; field: 
   if (typeof schema === 'string') {
     if (PRIMITIVES.has(schema)) return primitive(schema)
     const named = ctx.named.get(fullName(schema, ns)) ?? ctx.named.get(schema)
-    if (!named) throw new UserFacingError(`Avro: tipo desconhecido "${schema}"`)
+    if (!named) throw new UserFacingError('err.avroUnknownType', { type: schema })
     // Lazy lookup supports recursive types.
     return {
       dec: (r) => named.dec!(r),
@@ -300,7 +301,7 @@ function logicalType(
 
 function readHeader(r: Reader) {
   if (r.buf[0] !== 0x4f || r.buf[1] !== 0x62 || r.buf[2] !== 0x6a || r.buf[3] !== 1) {
-    throw new UserFacingError('Arquivo Avro inválido (assinatura "Obj\\x01" ausente).')
+    throw new UserFacingError('err.avroInvalid')
   }
   r.pos = 4
   const meta: Record<string, string> = {}
@@ -336,7 +337,7 @@ export async function readAvro(file: Blob, name: string): Promise<Dataset> {
       case 'deflate': return inflateRaw(data)
       case 'snappy': return snappy(data.subarray(0, data.length - 4))
       case 'zstandard': return zstd(data)
-      default: throw new UserFacingError(`Codec Avro "${codec}" não é suportado.`)
+      default: throw new UserFacingError('err.avroCodec', { codec })
     }
   }
 
@@ -348,7 +349,7 @@ export async function readAvro(file: Blob, name: string): Promise<Dataset> {
     const size = r.int()
     const block = decompress(r.bytes(size))
     const marker = r.bytes(16)
-    if (!marker.every((b, i) => b === sync[i])) throw new UserFacingError('Avro: marcador de sincronização inválido (arquivo corrompido).')
+    if (!marker.every((b, i) => b === sync[i])) throw new UserFacingError('err.avroSync')
     blocks++
     const br = new Reader(block)
     for (let i = 0; i < count; i++) {
@@ -369,18 +370,18 @@ export async function readAvro(file: Blob, name: string): Promise<Dataset> {
     fileName: name,
     fileSize: file.size,
     tables: [{
-      name: typeof schema === 'object' && !Array.isArray(schema) && 'name' in schema ? String(schema.name) : 'registros',
+      name: typeof schema === 'object' && !Array.isArray(schema) && 'name' in schema ? String(schema.name) : msg('table.records'),
       columns,
       rowCount: rows.length,
       rows,
       truncated: truncated ? { shown: rows.length, total: null } : undefined,
     }],
     metadata: {
-      Codec: codec,
-      Blocos: truncated ? `${blocks}+` : blocks,
-      Registros: truncated ? `${rows.length}+` : rows.length,
-      'Metadados do arquivo': userMeta,
-      'Esquema Avro': parsedSchema,
+      codec,
+      blocks: truncated ? `${blocks}+` : blocks,
+      records: truncated ? `${rows.length}+` : rows.length,
+      fileMetadata: userMeta,
+      avroSchema: parsedSchema,
     },
   }
 }

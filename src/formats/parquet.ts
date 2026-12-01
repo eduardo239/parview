@@ -1,6 +1,7 @@
 import { parquetMetadataAsync, parquetRead, parquetSchema, type FileMetaData, type SchemaTree } from 'hyparquet'
 import { compressors } from 'hyparquet-compressors'
 import type { Dataset, Field, Kind, Row } from '../core/types'
+import { msg } from '../i18n'
 
 const EAGER_LIMIT = 150_000
 
@@ -42,7 +43,7 @@ function describe(node: SchemaTree): Field {
     type,
     kind,
     nullable: el.repetition_type !== 'REQUIRED',
-    meta: el.repetition_type === 'REPEATED' ? { repetição: 'REPEATED' } : undefined,
+    meta: el.repetition_type === 'REPEATED' ? { repetition: 'REPEATED' } : undefined,
   }
   if (node.children.length) f.children = node.children.map(describe)
   if (f.type === 'list' && f.children?.[0]?.children?.length === 1) {
@@ -80,16 +81,16 @@ export async function readParquet(file: Blob, name: string): Promise<Dataset> {
     })
 
   const rowGroups = metadata.row_groups.map((rg, i) => ({
-    grupo: i,
-    linhas: Number(rg.num_rows),
+    rowGroup: i,
+    rowCount: Number(rg.num_rows),
     bytes: Number(rg.total_byte_size),
-    colunas: rg.columns.map((c) => ({
-      coluna: c.meta_data?.path_in_schema.join('.'),
+    columns: rg.columns.map((c) => ({
+      column: c.meta_data?.path_in_schema.join('.'),
       codec: c.meta_data?.codec,
       encodings: c.meta_data?.encodings.join(', '),
-      comprimido: Number(c.meta_data?.total_compressed_size ?? 0),
-      descomprimido: Number(c.meta_data?.total_uncompressed_size ?? 0),
-      nulos: c.meta_data?.statistics?.null_count !== undefined ? Number(c.meta_data.statistics.null_count) : undefined,
+      compressed: Number(c.meta_data?.total_compressed_size ?? 0),
+      uncompressed: Number(c.meta_data?.total_uncompressed_size ?? 0),
+      nulls: c.meta_data?.statistics?.null_count !== undefined ? Number(c.meta_data.statistics.null_count) : undefined,
       min: c.meta_data?.statistics?.min_value ?? c.meta_data?.statistics?.min,
       max: c.meta_data?.statistics?.max_value ?? c.meta_data?.statistics?.max,
     })),
@@ -112,22 +113,22 @@ export async function readParquet(file: Blob, name: string): Promise<Dataset> {
     fileName: name,
     fileSize: file.size,
     tables: [{
-      name: 'tabela',
+      name: msg('table.table'),
       columns,
       rowCount: total,
       rows,
       fetch: eager ? undefined : read,
     }],
     metadata: {
-      Versão: metadata.version,
-      'Criado por': metadata.created_by ?? '—',
-      Linhas: total,
-      'Row groups': metadata.row_groups.length,
-      Compressão: codecs.join(', '),
-      'Tamanho dos metadados': metadata.metadata_length,
-      'Metadados chave/valor': kv,
-      'Row groups (detalhe)': rowGroups,
+      version: metadata.version,
+      createdBy: metadata.created_by ?? '—',
+      rows: total,
+      rowGroups: metadata.row_groups.length,
+      compression: codecs.join(', '),
+      metadataSize: metadata.metadata_length,
+      kvMetadata: kv,
+      rowGroupDetails: rowGroups,
     },
-    notes: eager ? undefined : [`Arquivo grande: as linhas são lidas sob demanda conforme você rola (${total.toLocaleString('pt-BR')} linhas). Ordenação e busca exigem carregar tudo.`],
+    notes: eager ? undefined : [msg('note.parquetLazy', { n: total })],
   }
 }

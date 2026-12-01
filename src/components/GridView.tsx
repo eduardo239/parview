@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { formatCell, formatFloat } from '../core/format'
 import type { GridVariable } from '../core/types'
 import { JsonTree } from './JsonTree'
+import { t } from '../i18n'
 
 // Viridis colormap control points
 const VIRIDIS = [
@@ -31,7 +32,7 @@ function LineChart({ data, v }: { data: ArrayLike<number>; v: GridVariable }) {
   const n = data.length
   let lo = Infinity, hi = -Infinity
   for (let i = 0; i < n; i++) { const x = data[i]; if (Number.isFinite(x)) { if (x < lo) lo = x; if (x > hi) hi = x } }
-  if (!Number.isFinite(lo)) return <p className="muted">Sem valores numéricos.</p>
+  if (!Number.isFinite(lo)) return <p className="muted">{t('nc.noValues')}</p>
   const span = hi - lo || 1
   const step = Math.max(1, Math.floor(n / 2000))
   let d = ''
@@ -45,7 +46,7 @@ function LineChart({ data, v }: { data: ArrayLike<number>; v: GridVariable }) {
     first = false
   }
   return (
-    <svg className="chart" viewBox="0 0 900 260" preserveAspectRatio="none" role="img" aria-label={`Gráfico de ${v.name}`}>
+    <svg className="chart" viewBox="0 0 900 260" preserveAspectRatio="none" role="img" aria-label={t('nc.chart', { name: v.name })}>
       <line className="axis" x1="50" y1="230" x2="890" y2="230" />
       <line className="axis" x1="50" y1="20" x2="50" y2="230" />
       <path className="line" d={d} />
@@ -113,7 +114,7 @@ function Heatmap({ v, data }: { v: GridVariable; data: ArrayLike<number> }) {
     if (col < 0 || row < 0 || col >= colsN || row >= rowsN) return
     if (flip) row = rowsN - 1 - row
     const val = slice[row * colsN + col]
-    setReadout(`${v.dims[nd - 2]} = ${coordLabel(v, nd - 2, row)} · ${v.dims[nd - 1]} = ${coordLabel(v, nd - 1, col)} → ${Number.isFinite(val) ? formatFloat(val) : 'sem dado'}${v.attrs.units ? ' ' + v.attrs.units : ''}`)
+    setReadout(`${v.dims[nd - 2]} = ${coordLabel(v, nd - 2, row)} · ${v.dims[nd - 1]} = ${coordLabel(v, nd - 1, col)} → ${Number.isFinite(val) ? formatFloat(val) : t('nc.noData')}${v.attrs.units ? ' ' + v.attrs.units : ''}`)
   }
 
   return (
@@ -138,7 +139,7 @@ function Heatmap({ v, data }: { v: GridVariable; data: ArrayLike<number> }) {
         <span>{Number.isFinite(hi) ? formatFloat(Number(hi.toPrecision(5))) : '—'}</span>
         {v.attrs.units ? <span className="muted">{String(v.attrs.units)}</span> : null}
       </div>
-      <div className="readout">{readout || `${v.dims[nd - 2]} × ${v.dims[nd - 1]} — passe o mouse sobre a grade para ver valores`}</div>
+      <div className="readout">{readout || `${v.dims[nd - 2]} × ${v.dims[nd - 1]} — ${t('nc.hover')}`}</div>
     </>
   )
 }
@@ -162,11 +163,11 @@ export function GridView({ grids }: { grids: GridVariable[] }) {
     return () => { alive = false }
   }, [v])
 
-  if (!numeric.length) return <div className="empty">Nenhuma variável numérica para visualizar.</div>
+  if (!numeric.length) return <div className="empty">{t('nc.noNumeric')}</div>
   const total = v.shape.reduce((a, b) => a * b, 1)
   return (
     <div className="nc">
-      <nav className="nc-list" aria-label="Variáveis">
+      <nav className="nc-list" aria-label={t('nc.variables')}>
         {numeric.map((g, i) => (
           <button key={g.path} className="nc-item" aria-pressed={i === sel} onClick={() => setSel(i)}>
             <b>{g.path}</b>
@@ -177,14 +178,14 @@ export function GridView({ grids }: { grids: GridVariable[] }) {
       <div className="nc-main">
         <div className="nc-head">
           <h2>{String(v.attrs.long_name ?? v.name)}</h2>
-          <p className="mono">{v.path}({v.dims.join(', ')}) · {v.dtype} · {total.toLocaleString('pt-BR')} valores{v.attrs.units ? ` · ${v.attrs.units}` : ''}</p>
+          <p className="mono">{v.path}({v.dims.join(', ')}) · {v.dtype} · {t('nc.values', { n: total })}{v.attrs.units ? ` · ${v.attrs.units}` : ''}</p>
         </div>
         {err && <div className="error-card"><p>{err}</p></div>}
         {!data && !err && <div className="spinner" />}
         {data && v.shape.length >= 2 && <Heatmap v={v} data={data} />}
         {data && v.shape.length === 1 && <LineChart v={v} data={data} />}
-        {data && v.shape.length === 0 && <div className="meta-tile" style={{ display: 'inline-block' }}><small>valor</small><b>{formatCell(data[0])}</b></div>}
-        <h3 className="section-title" style={{ marginTop: 24 }}>Atributos</h3>
+        {data && v.shape.length === 0 && <div className="meta-tile" style={{ display: 'inline-block' }}><small>{t('nc.value')}</small><b>{formatCell(data[0])}</b></div>}
+        <h3 className="section-title" style={{ marginTop: 24 }}>{t('nc.attributes')}</h3>
         <div className="meta-block"><JsonTree value={v.attrs} defaultDepth={1} /></div>
       </div>
     </div>

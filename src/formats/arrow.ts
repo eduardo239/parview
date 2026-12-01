@@ -3,6 +3,7 @@ import {
   type Field as ArrowField, type Table,
 } from 'apache-arrow'
 import { lz4Frame, zstd } from '../core/codecs'
+import { msg } from '../i18n'
 import { MAX_ROWS, UserFacingError, type Dataset, type Field, type Kind, type Row } from '../core/types'
 import { scaleBigInt } from './avro'
 
@@ -129,7 +130,7 @@ export function decodeIpc(bytes: Uint8Array): Table {
   try {
     return tableFromIPC(bytes)
   } catch (e) {
-    throw new UserFacingError(`Não foi possível ler o Arrow IPC: ${(e as Error).message}`)
+    throw new UserFacingError('err.arrow', { msg: (e as Error).message })
   }
 }
 
@@ -145,17 +146,17 @@ export async function readArrow(file: Blob, name: string, feather: boolean): Pro
     fileName: name,
     fileSize: file.size,
     tables: [{
-      name: 'tabela',
+      name: msg('table.table'),
       columns,
       rowCount: rows.length,
       rows,
       truncated: table.numRows > rows.length ? { shown: rows.length, total: table.numRows } : undefined,
     }],
     metadata: {
-      Variante: isFile ? (feather ? 'Feather v2 (Arrow IPC arquivo)' : 'Arrow IPC arquivo') : 'Arrow IPC stream',
-      Linhas: table.numRows,
-      'Record batches': table.batches.length,
-      'Metadados do esquema': Object.fromEntries(table.schema.metadata),
+      variant: msg(isFile ? (feather ? 'v.arrowFeather' : 'v.arrowFile') : 'v.arrowStream'),
+      rows: table.numRows,
+      recordBatches: table.batches.length,
+      schemaMetadata: Object.fromEntries(table.schema.metadata),
     },
   }
 }

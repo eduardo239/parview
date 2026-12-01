@@ -1,5 +1,6 @@
 import Papa from 'papaparse'
 import { readText } from '../core/text'
+import { msg } from '../i18n'
 import { MAX_ROWS, UserFacingError, type Dataset, type Field, type Row } from '../core/types'
 
 const INT = /^[-+]?\d{1,15}$/
@@ -66,14 +67,17 @@ export async function readCsv(file: Blob, name: string): Promise<Dataset> {
     preview: MAX_ROWS + 1,
   })
   const data = parsed.data
-  if (!data.length) throw new UserFacingError('O arquivo está vazio.')
+  if (!data.length) throw new UserFacingError('err.empty')
   const header = looksLikeHeader(data[0], data.slice(1))
   const body = header ? data.slice(1) : data
   const width = Math.max(...data.slice(0, 1000).map((r) => r.length))
-  const names = Array.from({ length: width }, (_, i) => (header ? data[0][i]?.trim() : '') || `coluna_${i + 1}`)
+  const names = Array.from({ length: width }, (_, i) => (header ? data[0][i]?.trim() : '') || `column_${i + 1}`)
   const sample = body.slice(0, 5000)
   const types = names.map((_, i) => inferColumn(sample.map((r) => r[i] ?? '')))
-  const columns: Field[] = names.map((n, i) => ({ name: n, type: types[i], kind: KIND[types[i]], nullable: true }))
+  const columns: Field[] = names.map((n, i) => ({
+    name: n, type: types[i], kind: KIND[types[i]], nullable: true,
+    label: header && data[0][i]?.trim() ? undefined : msg('field.column', { n: String(i + 1) }),
+  }))
   const rows: Row[] = body.slice(0, MAX_ROWS).map((r) => names.map((_, i) => convert(r[i] ?? '', types[i])))
   const delimiter = parsed.meta.delimiter === '\t' ? 'TAB' : parsed.meta.delimiter
   return {
@@ -82,17 +86,17 @@ export async function readCsv(file: Blob, name: string): Promise<Dataset> {
     fileName: name,
     fileSize: file.size,
     tables: [{
-      name: 'linhas', columns, rowCount: rows.length, rows,
+      name: msg('table.rows'), columns, rowCount: rows.length, rows,
       truncated: body.length > MAX_ROWS ? { shown: MAX_ROWS, total: null } : undefined,
     }],
     metadata: {
-      Delimitador: delimiter,
-      Codificação: encoding,
-      Cabeçalho: header ? 'detectado' : 'ausente (nomes gerados)',
-      Linhas: rows.length,
-      Colunas: width,
-      'Quebra de linha': parsed.meta.linebreak === '\r\n' ? 'CRLF' : parsed.meta.linebreak === '\n' ? 'LF' : 'CR',
-      ...(parsed.errors.length ? { Avisos: parsed.errors.slice(0, 20).map((e) => `linha ${e.row}: ${e.message}`) } : {}),
+      delimiter,
+      encoding,
+      header: msg(header ? 'v.headerDetected' : 'v.headerMissing'),
+      rows: rows.length,
+      columns: width,
+      lineBreak: parsed.meta.linebreak === '\r\n' ? 'CRLF' : parsed.meta.linebreak === '\n' ? 'LF' : 'CR',
+      ...(parsed.errors.length ? { warnings: parsed.errors.slice(0, 20).map((e) => msg('v.csvWarning', { row: String(e.row ?? '?'), msg: e.message })) } : {}),
     },
   }
 }

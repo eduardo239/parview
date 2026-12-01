@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { compareValues, formatCell, formatCount } from '../core/format'
+import { compareValues, formatCell } from '../core/format'
 import type { DataTable, Field, Row } from '../core/types'
+import { fieldLabel, tableName } from '../core/labels'
+import { t } from '../i18n'
 import { IconChevronDown, IconChevronUp, IconDownload, IconSearch, IconX } from './Icons'
 import { KindIcon } from './KindIcon'
 
@@ -17,7 +19,7 @@ interface Props {
 }
 
 function initialWidth(f: Field, rows: Row[] | undefined, i: number): number {
-  let w = Math.max(f.name.length * 8.2 + 52, Math.min(f.type.length * 7 + 28, 180))
+  let w = Math.max(fieldLabel(f).length * 8.2 + 52, Math.min(f.type.length * 7 + 28, 180))
   if (rows) {
     for (let r = 0; r < Math.min(rows.length, 200); r++) {
       const s = formatCell(rows[r][i], 80)
@@ -175,7 +177,7 @@ export function DataGrid({ table, selected, onSelect, onLoadAll, loadingAll }: P
     if (!rows) return
     const Papa = (await import('papaparse')).default
     const n = order ? order.length : rows.length
-    const data: string[][] = [columns.map((c) => c.name)]
+    const data: string[][] = [columns.map(fieldLabel)]
     for (let i = 0; i < n; i++) {
       const r = rows[order ? order[i] : i]
       data.push(r.map((v) => (v === null || v === undefined ? '' : formatCell(v, Infinity))))
@@ -184,7 +186,7 @@ export function DataGrid({ table, selected, onSelect, onLoadAll, loadingAll }: P
     const url = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }))
     const a = document.createElement('a')
     a.href = url
-    a.download = `${table.name || 'dados'}.csv`
+    a.download = `${tableName(table) || 'data'}.csv`
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
@@ -228,29 +230,29 @@ export function DataGrid({ table, selected, onSelect, onLoadAll, loadingAll }: P
       <div className="toolbar">
         <label className="search">
           <IconSearch />
-          <span className="sr-only">Buscar</span>
+          <span className="sr-only">{t('grid.search')}</span>
           <input
-            placeholder={lazy ? 'Carregue tudo para buscar…' : 'Buscar em todas as colunas…'}
+            placeholder={t(lazy ? 'grid.searchLazy' : 'grid.searchPlaceholder')}
             value={query}
             disabled={lazy}
             onChange={(e) => setQuery(e.target.value)}
           />
-          {query && <button className="btn ghost icon sm" onClick={() => setQuery('')} aria-label="Limpar busca"><IconX size={14} /></button>}
+          {query && <button className="btn ghost icon sm" onClick={() => setQuery('')} aria-label={t('grid.clearSearch')}><IconX size={14} /></button>}
         </label>
         {sort && (
           <button className="btn sm" onClick={() => setSort(null)}>
-            Ordenado por <b>{columns[sort.col].name}</b> {sort.dir === 1 ? '↑' : '↓'} <IconX size={13} />
+            {t('grid.sortedBy')} <b>{fieldLabel(columns[sort.col])}</b> {sort.dir === 1 ? '↑' : '↓'} <IconX size={13} />
           </button>
         )}
         <span className="spacer" />
         <span className="rowcount">
-          {order && debounced ? `${formatCount(order.length)} de ` : ''}{formatCount(rowCount)} linhas · {columns.length} colunas
-          {table.truncated ? ` (primeiras ${formatCount(table.truncated.shown)}${table.truncated.total ? ' de ' + formatCount(table.truncated.total) : ''})` : ''}
+          {order && debounced ? t('grid.filtered', { n: order.length }) : ''}{t('grid.rowsCols', { rows: rowCount, cols: columns.length })}
+          {table.truncated ? (table.truncated.total ? t('grid.firstOf', { n: table.truncated.shown, total: table.truncated.total }) : t('grid.first', { n: table.truncated.shown })) : ''}
         </span>
         {lazy && onLoadAll && (
-          <button className="btn sm" onClick={onLoadAll} disabled={loadingAll}>{loadingAll ? 'Carregando…' : 'Carregar tudo'}</button>
+          <button className="btn sm" onClick={onLoadAll} disabled={loadingAll}>{t(loadingAll ? 'grid.loading' : 'grid.loadAll')}</button>
         )}
-        {!lazy && <button className="btn sm" onClick={exportCsv} title="Exportar a visão atual como CSV"><IconDownload size={14} /> CSV</button>}
+        {!lazy && <button className="btn sm" onClick={exportCsv} title={t('grid.exportTitle')}><IconDownload size={14} /> CSV</button>}
       </div>
       <div className="grid-wrap">
         <div
@@ -271,13 +273,13 @@ export function DataGrid({ table, selected, onSelect, onLoadAll, loadingAll }: P
                 className={`gh-cell${c.kind === 'number' ? ' num' : ''}`}
                 style={{ width: widths[i] }}
                 onClick={() => toggleSort(i)}
-                title={`${c.name}: ${c.type}${lazy ? '' : ' — clique para ordenar'}`}
+                title={`${fieldLabel(c)}: ${c.type}${lazy ? '' : ' — ' + t('grid.sortHint')}`}
                 role="columnheader"
                 aria-sort={sort?.col === i ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}
               >
                 <div className="gh-name">
                   {c.kind !== 'number' && <KindIcon kind={c.kind} />}
-                  <span>{c.name}</span>
+                  <span>{fieldLabel(c)}</span>
                   {sort?.col === i && <span className="gh-sort">{sort.dir === 1 ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />}</span>}
                   {c.kind === 'number' && <KindIcon kind={c.kind} />}
                 </div>
@@ -289,7 +291,7 @@ export function DataGrid({ table, selected, onSelect, onLoadAll, loadingAll }: P
           <div style={{ height: visibleCount * ROW_H, position: 'relative', width: totalWidth }}>
             {items}
           </div>
-          {visibleCount === 0 && <div className="empty" style={{ height: 200 }}>{debounced ? 'Nenhuma linha corresponde à busca.' : 'Tabela vazia.'}</div>}
+          {visibleCount === 0 && <div className="empty" style={{ height: 200 }}>{t(debounced ? 'grid.noMatch' : 'grid.empty')}</div>}
         </div>
       </div>
     </div>
